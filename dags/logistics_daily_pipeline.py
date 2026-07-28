@@ -25,7 +25,7 @@ from airflow.models import Variable
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.amazon.aws.operators.glue import GlueJobOperator
 from airflow.providers.amazon.aws.sensors.s3 import S3KeySensor
-from airflow.providers.amazon.aws.operators.redshift_sql import RedshiftSQLOperator
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from airflow.providers.amazon.aws.operators.glue_crawler import GlueCrawlerOperator
 from airflow.utils.trigger_rule import TriggerRule
 
@@ -234,24 +234,24 @@ def logistics_daily_pipeline():
     )
 
     # ── Redshift: TRUNCATE + COPY Gold Parquet into DW ────────────────────────
-    load_daily_kpis = RedshiftSQLOperator(
+    load_daily_kpis = SQLExecuteQueryOperator(
         task_id="load_daily_kpis",
         sql="sql/load_daily_kpis.sql",
-        redshift_conn_id=REDSHIFT_CONN,
+        conn_id=REDSHIFT_CONN,
         parameters={"gold_bucket": GOLD_BUCKET, "run_date": "{{ ds }}"},
     )
 
-    load_route_performance = RedshiftSQLOperator(
+    load_route_performance = SQLExecuteQueryOperator(
         task_id="load_route_performance",
         sql="sql/load_route_performance.sql",
-        redshift_conn_id=REDSHIFT_CONN,
+        conn_id=REDSHIFT_CONN,
         parameters={"gold_bucket": GOLD_BUCKET, "run_date": "{{ ds }}"},
     )
 
-    load_cargo_mix = RedshiftSQLOperator(
+    load_cargo_mix = SQLExecuteQueryOperator(
         task_id="load_cargo_mix",
         sql="sql/load_cargo_mix.sql",
-        redshift_conn_id=REDSHIFT_CONN,
+        conn_id=REDSHIFT_CONN,
         parameters={"gold_bucket": GOLD_BUCKET, "run_date": "{{ ds }}"},
     )
 
@@ -265,7 +265,7 @@ def logistics_daily_pipeline():
         from airflow.providers.amazon.aws.hooks.redshift_sql import RedshiftSQLHook
         from airflow.exceptions import AirflowException
 
-        hook = RedshiftSQLHook(redshift_conn_id=REDSHIFT_CONN)
+        hook = RedshiftSQLHook(conn_id=REDSHIFT_CONN)
         result = hook.get_first(
             f"SELECT COUNT(*) FROM logistics.daily_kpis WHERE trip_date = '{ds}'"
         )

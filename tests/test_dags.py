@@ -33,6 +33,7 @@ import airflow.models
 airflow.models.Variable.get = mock.MagicMock(return_value="test-value")
 
 from airflow.models import DagBag
+from airflow.utils.dag_cycle_tester import check_cycle
 
 DAGS_DIR = str(ROOT / "dags")
 REQUIRED_TAGS = {"logistics", "etl", "aws", "production", "monitoring", "data-quality"}
@@ -84,7 +85,7 @@ class TestDagDependencies:
         """Airflow raises on cycle detection during DAG parsing — this is a belt-and-suspenders check."""
         for dag_id, dag in dagbag.dags.items():
             try:
-                dag.test_cycle()
+                check_cycle(dag)
             except Exception as exc:
                 pytest.fail(f"DAG '{dag_id}' has a cycle: {exc}")
 
