@@ -28,6 +28,7 @@ jobs:
         run: |
           pip install apache-airflow==2.8.1 \
             apache-airflow-providers-amazon==8.19.0 \
+            "flask-session<0.6" \
             pytest pytest-cov
 
       - name: Run DAG integrity tests
