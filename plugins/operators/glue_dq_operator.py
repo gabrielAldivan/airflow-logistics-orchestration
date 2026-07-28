@@ -30,11 +30,12 @@ Usage:
         ],
     )
 """
+
 from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 import boto3
@@ -47,17 +48,18 @@ log = logging.getLogger(__name__)
 @dataclass
 class DQCheck:
     """Single data quality rule evaluated after a Glue job."""
+
     name: str
-    query: str                   # SQL to run on Athena — must return a single numeric value
+    query: str  # SQL to run on Athena — must return a single numeric value
     threshold: float
-    operator: str = "<"          # "<", "<=", ">", ">=", "==", "!="
+    operator: str = "<"  # "<", "<=", ">", ">=", "==", "!="
     description: str = ""
 
     def evaluate(self, value: float) -> bool:
         ops = {
-            "<":  lambda v, t: v < t,
+            "<": lambda v, t: v < t,
             "<=": lambda v, t: v <= t,
-            ">":  lambda v, t: v > t,
+            ">": lambda v, t: v > t,
             ">=": lambda v, t: v >= t,
             "==": lambda v, t: v == t,
             "!=": lambda v, t: v != t,
@@ -99,9 +101,9 @@ class GlueDQOperator(GlueJobOperator):
         **kwargs: Any,
     ):
         super().__init__(**kwargs)
-        self.glue_database        = glue_database
+        self.glue_database = glue_database
         self.athena_output_location = athena_output_location
-        self.dq_checks            = dq_checks or []
+        self.dq_checks = dq_checks or []
         self.athena_poll_interval = athena_poll_interval
 
     def execute(self, context: dict) -> Any:
@@ -119,7 +121,10 @@ class GlueDQOperator(GlueJobOperator):
 
             log.info(
                 "DQ Check [%s]: value=%.2f %s %.2f → %s",
-                check.name, value, check.operator, check.threshold,
+                check.name,
+                value,
+                check.operator,
+                check.threshold,
                 "PASS" if passed else "FAIL",
             )
             if not passed:
@@ -146,9 +151,11 @@ class GlueDQOperator(GlueJobOperator):
         )
         qid = resp["QueryExecutionId"]
 
-        for _ in range(120):   # max 10 min
-            status = athena.get_query_execution(QueryExecutionId=qid)["QueryExecution"]["Status"]
-            state  = status["State"]
+        for _ in range(120):  # max 10 min
+            status = athena.get_query_execution(QueryExecutionId=qid)["QueryExecution"][
+                "Status"
+            ]
+            state = status["State"]
             if state in ("SUCCEEDED", "FAILED", "CANCELLED"):
                 break
             time.sleep(self.athena_poll_interval)

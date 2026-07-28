@@ -15,6 +15,7 @@ Usage in DAG:
     rows = hook.get_records("SELECT COUNT(*) FROM logistics.daily_kpis")
     hook.run("INSERT INTO ...")
 """
+
 from __future__ import annotations
 
 import logging
@@ -57,6 +58,7 @@ class RedshiftServerlessHook(BaseHook):
     def _get_client(self):
         if self._client is None:
             import boto3
+
             extra = self._conn.extra_dejson
             self._client = boto3.client(
                 "redshift-data",
@@ -74,15 +76,17 @@ class RedshiftServerlessHook(BaseHook):
         return wg
 
     def _get_database(self) -> str:
-        return self._conn.schema or self._conn.extra_dejson.get("database", "logistics_dw")
+        return self._conn.schema or self._conn.extra_dejson.get(
+            "database", "logistics_dw"
+        )
 
     def _execute_statement(self, sql: str, parameters: dict | None = None) -> str:
         """Submit a SQL statement to the Data API and return execution ID."""
         client = self._get_client()
         kwargs: dict[str, Any] = {
             "WorkgroupName": self._get_workgroup(),
-            "Database":      self._get_database(),
-            "Sql":           sql,
+            "Database": self._get_database(),
+            "Sql": sql,
         }
         if parameters:
             kwargs["Parameters"] = [
@@ -96,7 +100,7 @@ class RedshiftServerlessHook(BaseHook):
         client = self._get_client()
         while True:
             status = client.describe_statement(Id=statement_id)
-            state  = status["Status"]
+            state = status["Status"]
             if state in ("FINISHED", "FAILED", "ABORTED"):
                 break
             log.debug("Statement %s status: %s", statement_id, state)
@@ -118,7 +122,7 @@ class RedshiftServerlessHook(BaseHook):
 
     def get_records(self, sql: str, parameters: dict | None = None) -> list[list]:
         """Execute a SELECT and return all rows as a list of lists."""
-        client  = self._get_client()
+        client = self._get_client()
         stmt_id = self._execute_statement(sql, parameters)
         self._wait_for_completion(stmt_id)
 
@@ -129,10 +133,7 @@ class RedshiftServerlessHook(BaseHook):
                 kwargs["NextToken"] = next_token
             result = client.get_statement_result(**kwargs)
             for row in result["Records"]:
-                rows.append([
-                    list(cell.values())[0] if cell else None
-                    for cell in row
-                ])
+                rows.append([list(cell.values())[0] if cell else None for cell in row])
             next_token = result.get("NextToken")
             if not next_token:
                 break
@@ -148,7 +149,8 @@ class RedshiftServerlessHook(BaseHook):
     def get_pandas_df(self, sql: str, parameters: dict | None = None):
         """Return query results as a pandas DataFrame."""
         import pandas as pd
-        client  = self._get_client()
+
+        client = self._get_client()
         stmt_id = self._execute_statement(sql, parameters)
         self._wait_for_completion(stmt_id)
 

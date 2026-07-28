@@ -21,12 +21,12 @@ Usage:
         mode="reschedule",
     )
 """
+
 from __future__ import annotations
 
 import logging
 from datetime import datetime
 
-import boto3
 from airflow.sensors.base import BaseSensorOperator
 
 log = logging.getLogger(__name__)
@@ -51,13 +51,14 @@ class S3PartitionSensor(BaseSensorOperator):
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.bucket           = bucket
-        self.prefix_template  = prefix_template
-        self.success_marker   = success_marker
-        self.aws_conn_id      = aws_conn_id
+        self.bucket = bucket
+        self.prefix_template = prefix_template
+        self.success_marker = success_marker
+        self.aws_conn_id = aws_conn_id
 
     def _get_s3_client(self):
         import boto3
+
         return boto3.client("s3")
 
     def poke(self, context: dict) -> bool:
@@ -75,7 +76,7 @@ class S3PartitionSensor(BaseSensorOperator):
             ds=ds,
         )
         target_key = f"{prefix.rstrip('/')}/{self.success_marker}"
-        full_path  = f"s3://{self.bucket}/{target_key}"
+        full_path = f"s3://{self.bucket}/{target_key}"
 
         log.info("Poking for partition marker: %s", full_path)
 
@@ -88,4 +89,4 @@ class S3PartitionSensor(BaseSensorOperator):
             if exc.response["Error"]["Code"] == "404":
                 log.info("Partition not yet available: %s", full_path)
                 return False
-            raise   # unexpected error — let Airflow handle it
+            raise  # unexpected error — let Airflow handle it

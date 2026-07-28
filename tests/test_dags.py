@@ -13,6 +13,7 @@ Tests:
 Run:
   pytest tests/test_dags.py -v
 """
+
 import importlib
 import os
 import sys
@@ -28,10 +29,10 @@ sys.path.insert(0, str(ROOT / "plugins"))
 # Patch Airflow Variable.get so DAGs import without a live metadata DB
 import unittest.mock as mock
 import airflow.models
+
 airflow.models.Variable.get = mock.MagicMock(return_value="test-value")
 
 from airflow.models import DagBag
-
 
 DAGS_DIR = str(ROOT / "dags")
 REQUIRED_TAGS = {"logistics", "etl", "aws", "production", "monitoring", "data-quality"}
@@ -46,15 +47,14 @@ def dagbag():
 
 class TestDagBagIntegrity:
     def test_no_import_errors(self, dagbag):
-        assert not dagbag.import_errors, (
-            f"DAG import errors found:\n"
-            + "\n".join(f"  {k}: {v}" for k, v in dagbag.import_errors.items())
+        assert not dagbag.import_errors, f"DAG import errors found:\n" + "\n".join(
+            f"  {k}: {v}" for k, v in dagbag.import_errors.items()
         )
 
     def test_expected_dags_present(self, dagbag):
         expected = {"logistics_daily_pipeline", "data_quality_monitor"}
-        actual   = set(dagbag.dag_ids)
-        missing  = expected - actual
+        actual = set(dagbag.dag_ids)
+        missing = expected - actual
         assert not missing, f"Expected DAGs not found: {missing}"
 
     def test_all_dags_have_tags(self, dagbag):
@@ -92,16 +92,18 @@ class TestDagDependencies:
         for dag_id, dag in dagbag.dags.items():
             task_ids = [t.task_id for t in dag.tasks]
             duplicates = [tid for tid in set(task_ids) if task_ids.count(tid) > 1]
-            assert not duplicates, f"DAG '{dag_id}' has duplicate task IDs: {duplicates}"
+            assert (
+                not duplicates
+            ), f"DAG '{dag_id}' has duplicate task IDs: {duplicates}"
 
 
 class TestDefaultArgs:
     def test_retries_configured(self, dagbag):
         for dag_id, dag in dagbag.dags.items():
             retries = dag.default_args.get("retries", 0)
-            assert retries >= 1, (
-                f"DAG '{dag_id}' has retries={retries}. Production DAGs should retry at least once."
-            )
+            assert (
+                retries >= 1
+            ), f"DAG '{dag_id}' has retries={retries}. Production DAGs should retry at least once."
 
     def test_email_on_failure_disabled(self, dagbag):
         """Email alerts replaced by webhook callbacks — email_on_failure should be False."""
@@ -116,12 +118,14 @@ class TestDefaultArgs:
 class TestLogisticsPipelineDAG:
     def test_has_s3_sensor(self, dagbag):
         from airflow.providers.amazon.aws.sensors.s3 import S3KeySensor
+
         dag = dagbag.get_dag("logistics_daily_pipeline")
         sensors = [t for t in dag.tasks if isinstance(t, S3KeySensor)]
         assert sensors, "logistics_daily_pipeline must have an S3KeySensor gate"
 
     def test_s3_sensor_uses_reschedule_mode(self, dagbag):
         from airflow.providers.amazon.aws.sensors.s3 import S3KeySensor
+
         dag = dagbag.get_dag("logistics_daily_pipeline")
         sensors = [t for t in dag.tasks if isinstance(t, S3KeySensor)]
         for sensor in sensors:
@@ -140,9 +144,13 @@ class TestLogisticsPipelineDAG:
 
         bronze = dag.get_task("run_bronze_ingest")
         silver = dag.get_task("run_silver_transform")
-        gold   = dag.get_task("run_gold_aggregate")
+        gold = dag.get_task("run_gold_aggregate")
 
         # Silver must be downstream of Bronze
-        assert silver.task_id in {t.task_id for t in bronze.get_flat_relatives(upstream=False)}
+        assert silver.task_id in {
+            t.task_id for t in bronze.get_flat_relatives(upstream=False)
+        }
         # Gold must be downstream of Silver
-        assert gold.task_id in {t.task_id for t in silver.get_flat_relatives(upstream=False)}
+        assert gold.task_id in {
+            t.task_id for t in silver.get_flat_relatives(upstream=False)
+        }
