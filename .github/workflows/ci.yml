@@ -35,7 +35,6 @@ jobs:
           AIRFLOW__CORE__UNIT_TEST_MODE: "True"
           AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "sqlite:////tmp/airflow.db"
         run: |
-          airflow db init
           pytest tests/test_dags.py -v --cov=dags --cov=plugins --cov-report=term-missing
 
   lint:
